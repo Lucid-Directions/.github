@@ -1,0 +1,29 @@
+name: Pre-commit (reusable)
+
+on:
+  workflow_call:
+
+jobs:
+  run:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pre-commit + (optional) Swift tools
+        run: |
+          brew update
+          brew install swiftlint swiftformat || true
+          python -m pip install --upgrade pip
+          pip install pre-commit detect-secrets
+
+      - name: Bootstrap secrets baseline if missing
+        run: |
+          [ -f .secrets.baseline ] || detect-secrets scan > .secrets.baseline || true
+
+      - name: Run pre-commit on all files
+        run: pre-commit run --all-files
